@@ -50,7 +50,14 @@ try:
 except RuntimeError as e:
     assert "Could not find Company" in str(e)
 
-ws = load_workbook(io.BytesIO(clients_workbook([a, b])))["Clients"]
+companies = tally.parse_companies(tally.parse_response(
+    '<ENVELOPE><BODY><DATA><COLLECTION><COMPANY NAME="Infominer Services Private Limited"/>'
+    '<COMPANY><NAME>MCO &amp; Co</NAME></COMPANY></COLLECTION></DATA></BODY></ENVELOPE>'))
+assert companies == ["Infominer Services Private Limited", "MCO & Co"], companies
+
+wb = load_workbook(io.BytesIO(clients_workbook("MCO & Co", [a, b])))
+assert wb["About"]["B1"].value == "MCO & Co"
+ws = wb["Clients"]
 assert ws["A1"].value == "Client" and ws["A3"].value == "Mehta & Sons" and float(ws["I2"].value) == 125000.50
 
 print("All checks passed")

@@ -2,8 +2,8 @@
 
 Runs on the **Windows PC where TallyPrime is installed**.
 
-- `python agent.py sync`: pulls all clients (Sundry Debtors) from Tally and writes
-  `Accounts Agent/Clients (from Tally).xlsx` to OneDrive. Uses no AI, so it's free to run on a schedule.
+- `python agent.py sync`: for **every company open in Tally**, pulls its clients (Sundry Debtors) and writes
+  `Accounts Agent/<Company name>/Clients (from Tally).xlsx` to OneDrive. If one company fails, the others still sync. Uses no AI, so it's free to run on a schedule.
 - `python agent.py "which clients owe more than 50,000?"`: Claude answers using live Tally data,
   and can refresh the OneDrive sheet when you ask it to.
 
@@ -11,7 +11,7 @@ This phase has no Tally writes and sends no emails. Those come in later phases, 
 
 ## 1. TallyPrime
 Help (F1) → Settings → Connectivity → Client/Server configuration:
-TallyPrime acts as **Server**, port **9000**. Keep the company open.
+TallyPrime acts as **Server**, port **9000**. Keep every company you want synced open; the agent finds them by itself.
 
 ## 2. Microsoft 365 app (one time; needs an M365 admin)
 1. entra.microsoft.com → App registrations → New registration → "Accounts Agent", Single tenant.
@@ -34,8 +34,7 @@ Optional settings:
 | Variable | Default |
 |---|---|
 | `TALLY_URL` | `http://localhost:9000` |
-| `TALLY_COMPANY` | the company open in Tally (set this if several are open) |
-| `ONEDRIVE_CLIENTS_FILE` | `Accounts Agent/Clients (from Tally).xlsx` |
+| `ONEDRIVE_FOLDER` | `Accounts Agent` |
 | `CLAUDE_MODEL` | `claude-opus-5-5`; set `claude-sonnet-5-5` to roughly halve the cost |
 
 ## 4. First run

@@ -8,12 +8,22 @@ from xml.sax.saxutils import escape
 import requests
 
 TALLY_URL = os.environ.get("TALLY_URL", "http://localhost:9000")
-TALLY_COMPANY = os.environ.get("TALLY_COMPANY", "")  # blank = company currently open in Tally
 
+COMPANIES_REQUEST = """<ENVELOPE>
+ <HEADER><VERSION>1</VERSION><TALLYREQUEST>Export</TALLYREQUEST><TYPE>Collection</TYPE><ID>AgentCompanies</ID></HEADER>
+ <BODY><DESC>
+  <STATICVARIABLES><SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT></STATICVARIABLES>
+  <TDL><TDLMESSAGE>
+   <COLLECTION NAME="AgentCompanies" ISMODIFY="No"><TYPE>Company</TYPE><FETCH>Name</FETCH></COLLECTION>
+  </TDLMESSAGE></TDL>
+ </DESC></BODY>
+</ENVELOPE>"""
+
+# Every request names its company: with several open, Tally would otherwise use whichever one is active.
 CLIENTS_REQUEST = """<ENVELOPE>
  <HEADER><VERSION>1</VERSION><TALLYREQUEST>Export</TALLYREQUEST><TYPE>Collection</TYPE><ID>AgentClients</ID></HEADER>
  <BODY><DESC>
-  <STATICVARIABLES><SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT>{company}</STATICVARIABLES>
+  <STATICVARIABLES><SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT><SVCURRENTCOMPANY>{company}</SVCURRENTCOMPANY></STATICVARIABLES>
   <TDL><TDLMESSAGE>
    <COLLECTION NAME="AgentClients" ISMODIFY="No">
     <TYPE>Ledger</TYPE>
@@ -95,7 +105,16 @@ def parse_clients(root: ET.Element) -> list[dict]:
     return clients
 
 
-def get_clients() -> list[dict]:
-    """All ledgers under Sundry Debtors (including sub-groups) from Tally."""
-    company = f"<SVCURRENTCOMPANY>{escape(TALLY_COMPANY)}</SVCURRENTCOMPANY>" if TALLY_COMPANY else ""
-    return parse_clients(_post(CLIENTS_REQUEST.format(company=company)))
+def parse_companies(root: ET.Element) -> list[str]:
+    names = ((c.get("NAME") or c.findtext("NAME") or "").strip() for c in root.iter("COMPANY"))
+    return [n for n in names if n]
+
+
+def get_companies() -> list[str]:
+    """Names of the companies currently open in Tally."""
+    return parse_companies(_post(COMPANIES_REQUEST))
+
+
+def get_clients(company: str) -> list[dict]:
+    """All ledgers under Sundry Debtors (including sub-groups) of one company."""
+    return parse_clients(_post(CLIENTS_REQUEST.format(company=escape(company))))
