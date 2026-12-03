@@ -2,3 +2,4 @@ anthropic>=2.16
 requests
 msal
 openpyxl
+mcp>=2.3

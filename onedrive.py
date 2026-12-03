@@ -1,5 +1,6 @@
 """OneDrive for Business via Microsoft Graph, signed in once with a device code (delegated Files.ReadWrite)."""
 import os
+import sys
 from urllib.parse import quote
 
 import msal
@@ -26,7 +27,8 @@ def _token() -> str:
         flow = app.initiate_device_flow(scopes=SCOPES)
         if "user_code" not in flow:
             raise RuntimeError(f"Microsoft sign-in failed: {flow.get('error_description', flow)}")
-        print(flow["message"], flush=True)  # "go to microsoft.com/devicelogin and enter code ..."
+        # stderr: under Claude Desktop, stdout carries the MCP protocol. "Go to microsoft.com/devicelogin, enter code ..."
+        print(flow["message"], file=sys.stderr, flush=True)
         result = app.acquire_token_by_device_flow(flow)
     if "access_token" not in result:
         raise RuntimeError(f"Microsoft sign-in failed: {result.get('error_description', result)}")
